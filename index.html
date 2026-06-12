@@ -1,0 +1,743 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🎀 Locket Photo Maker</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: 'Sarabun', Arial, sans-serif;
+  background: #fdf0f4; min-height: 100vh;
+  display: flex; flex-direction: column; align-items: center;
+  padding: 16px; gap: 16px;
+}
+header { text-align: center; }
+header h1 { font-size: 20px; color: #b84d72; letter-spacing: 0.04em; }
+header p { font-size: 11px; color: #c9899f; margin-top: 3px; }
+
+/* Tab between maker / board */
+.mode-tabs { display: flex; gap: 0; background: white; border-radius: 14px; box-shadow: 0 2px 12px #e8a0b420; overflow: hidden; }
+.mode-tab {
+  flex: 1; padding: 10px 18px; border: none; background: transparent;
+  color: #b84d72; font-size: 13px; cursor: pointer; font-family: inherit;
+  transition: background 0.15s;
+}
+.mode-tab.active { background: #d4789a; color: white; }
+
+.main { display: flex; flex-wrap: wrap; gap: 16px; justify-content: center; width: 100%; max-width: 960px; }
+.panel {
+  background: white; border-radius: 18px;
+  box-shadow: 0 4px 24px #e8a0b415;
+  padding: 20px; display: flex; flex-direction: column; gap: 14px;
+}
+.panel-title { font-size: 13px; font-weight: bold; color: #b84d72; border-bottom: 1px solid #fde; padding-bottom: 7px; }
+
+.shape-tabs { display: flex; gap: 7px; }
+.shape-tab {
+  flex: 1; padding: 8px 4px; border: 2px solid #e8a0b4;
+  border-radius: 10px; background: white; color: #b84d72;
+  font-size: 12px; cursor: pointer; text-align: center; transition: all 0.15s; line-height: 1.4;
+}
+.shape-tab:hover { background: #fff5f8; }
+.shape-tab.active { background: #d4789a; color: white; border-color: #d4789a; }
+.shape-tab .tab-icon { font-size: 18px; display: block; margin-bottom: 1px; }
+
+.upload-zone {
+  border: 2px dashed #e8a0b4; border-radius: 12px;
+  padding: 20px; text-align: center; cursor: pointer;
+  transition: background 0.2s; color: #c9899f; font-size: 12px; line-height: 1.8;
+}
+.upload-zone:hover { background: #fff5f8; border-color: #d4789a; }
+.upload-zone.dragover { background: #fff0f5; }
+.upload-zone .icon { font-size: 26px; margin-bottom: 3px; }
+#fileInput { display: none; }
+
+.ctrl-group { display: flex; flex-direction: column; gap: 4px; }
+.ctrl-label { display: flex; justify-content: space-between; font-size: 11px; color: #888; }
+.ctrl-label b { color: #b84d72; min-width: 30px; text-align: right; }
+input[type=range] { width: 100%; accent-color: #d4789a; cursor: pointer; }
+
+.presets { display: flex; flex-wrap: wrap; gap: 6px; }
+.preset-btn {
+  padding: 4px 10px; border: 1.5px solid #e8a0b4;
+  border-radius: 20px; background: white; color: #b84d72;
+  font-size: 11px; cursor: pointer; transition: all 0.15s;
+}
+.preset-btn:hover, .preset-btn.active { background: #d4789a; color: white; border-color: #d4789a; }
+
+.shape-section { display: none; flex-direction: column; gap: 12px; }
+.shape-section.visible { display: flex; }
+
+.preview-panel { display: flex; flex-direction: column; align-items: center; gap: 14px; min-width: 260px; }
+.canvas-wrap {
+  background: white; border-radius: 18px; box-shadow: 0 4px 24px #e8a0b420;
+  padding: 18px; display: flex; flex-direction: column; align-items: center; gap: 10px;
+}
+canvas { border-radius: 8px; background: #fff8fa; border: 1px dashed #f0c0d0; max-width: 260px; max-height: 260px; }
+.output-label { font-size: 10px; color: #bbb; text-align: center; }
+
+.btn-row { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+.btn {
+  padding: 10px 18px; border: none; border-radius: 12px;
+  font-size: 12px; cursor: pointer; transition: opacity 0.2s, transform 0.1s; font-family: inherit;
+}
+.btn:active { transform: scale(0.97); }
+.btn-primary { background: linear-gradient(135deg, #c0547a, #e8a0b8); color: white; box-shadow: 0 3px 12px #e8a0b840; }
+.btn-secondary { background: white; color: #b84d72; border: 1.5px solid #e8a0b4; }
+.btn-green { background: linear-gradient(135deg, #4caf7d, #81c784); color: white; box-shadow: 0 3px 12px #81c78440; }
+.btn:hover { opacity: 0.85; }
+
+.toggle-row { display: flex; align-items: center; gap: 7px; font-size: 11px; color: #888; cursor: pointer; }
+.toggle-row input { accent-color: #d4789a; cursor: pointer; }
+.hint { font-size: 11px; color: #d4a0b4; text-align: center; line-height: 1.8; padding: 8px 0; }
+
+/* ===== PRINT BOARD ===== */
+#boardSection { display: none; width: 100%; max-width: 960px; flex-direction: column; gap: 14px; align-items: center; }
+#boardSection.visible { display: flex; }
+
+.board-toolbar {
+  background: white; border-radius: 14px; box-shadow: 0 2px 12px #e8a0b420;
+  padding: 14px 18px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
+  width: 100%; max-width: 960px;
+}
+.board-toolbar label { font-size: 12px; color: #888; }
+.board-toolbar select {
+  padding: 5px 10px; border: 1.5px solid #e8a0b4; border-radius: 8px;
+  font-size: 12px; color: #b84d72; cursor: pointer; background: white;
+}
+
+.board-outer {
+  background: white; border-radius: 14px; box-shadow: 0 4px 24px #e8a0b420;
+  padding: 16px; display: flex; flex-direction: column; align-items: center; gap: 12px;
+}
+#printBoard {
+  position: relative; background: white;
+  border: 2px dashed #e8a0b4; border-radius: 4px;
+  overflow: hidden; cursor: default;
+}
+.board-item {
+  position: absolute; cursor: move; user-select: none;
+  border: 2px solid transparent; border-radius: 4px;
+  transition: border-color 0.1s;
+}
+.board-item.selected { border-color: #d4789a; }
+.board-item img { display: block; width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
+.board-item .del-btn {
+  position: absolute; top: -8px; right: -8px;
+  width: 18px; height: 18px; border-radius: 50%;
+  background: #e03060; color: white; border: none;
+  font-size: 11px; cursor: pointer; display: none;
+  align-items: center; justify-content: center; line-height: 1;
+}
+.board-item.selected .del-btn { display: flex; }
+.board-item .resize-handle {
+  position: absolute; bottom: -5px; right: -5px;
+  width: 12px; height: 12px; background: #d4789a;
+  border-radius: 50%; cursor: se-resize; display: none;
+}
+.board-item.selected .resize-handle { display: block; }
+.size-label {
+  position: absolute; bottom: -22px; left: 50%; transform: translateX(-50%);
+  background: #b84d72; color: white; font-size: 10px; border-radius: 6px;
+  padding: 2px 7px; white-space: nowrap; pointer-events: none; display: none;
+}
+.board-item.selected .size-label { display: block; }
+.board-empty {
+  position: absolute; inset: 0; display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  color: #e8a0b4; font-size: 13px; gap: 8px; pointer-events: none;
+}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🎀 Locket Photo Maker</h1>
+  <p>แต่งรูป → จัดบอร์ด → ปริ้นทีเดียวได้หลายรูป</p>
+</header>
+
+<!-- Mode tabs -->
+<div class="mode-tabs">
+  <button class="mode-tab active" onclick="switchMode('maker', this)">✂️ แต่งรูป</button>
+  <button class="mode-tab" onclick="switchMode('board', this)">🖨️ Print Board</button>
+</div>
+
+<!-- ===== MAKER ===== -->
+<div class="main" id="makerSection">
+
+  <div class="panel" style="flex:1; min-width:260px; max-width:340px;">
+    <div class="panel-title">① เลือกรูปทรง</div>
+    <div class="shape-tabs">
+      <button class="shape-tab active" onclick="setShape('heart',this)"><span class="tab-icon">🫀</span>หัวใจ</button>
+      <button class="shape-tab" onclick="setShape('circle',this)"><span class="tab-icon">⭕</span>วงกลม/รี</button>
+      <button class="shape-tab" onclick="setShape('rect',this)"><span class="tab-icon">🔲</span>สี่เหลี่ยม</button>
+    </div>
+
+    <div class="panel-title">② อัพโหลดรูป</div>
+    <div class="upload-zone" id="uploadZone">
+      <div class="icon">🖼️</div>
+      <div>คลิกหรือลากรูปมาวาง</div>
+      <div style="font-size:10px;color:#dbb">JPG, PNG</div>
+    </div>
+    <input type="file" id="fileInput" accept="image/*">
+
+    <div class="panel-title">③ ปรับรูปทรง</div>
+
+    <!-- HEART -->
+    <div class="shape-section visible" id="sec-heart">
+      <div class="presets" id="heart-presets">
+        <button class="preset-btn active" onclick="applyHeartPreset('classic',this)">Classic</button>
+        <button class="preset-btn" onclick="applyHeartPreset('chubby',this)">Chubby</button>
+        <button class="preset-btn" onclick="applyHeartPreset('slim',this)">Slim</button>
+        <button class="preset-btn" onclick="applyHeartPreset('sharp',this)">Sharp</button>
+        <button class="preset-btn" onclick="applyHeartPreset('round',this)">Round</button>
+        <button class="preset-btn" onclick="applyHeartPreset('wide',this)">Wide</button>
+      </div>
+      <div class="ctrl-group"><div class="ctrl-label">ความกว้าง <b id="vW">55</b></div><input type="range" id="sW" min="30" max="90" value="55" oninput="clearHeartPreset();render()"></div>
+      <div class="ctrl-group"><div class="ctrl-label">ความสูง <b id="vH">65</b></div><input type="range" id="sH" min="30" max="100" value="65" oninput="clearHeartPreset();render()"></div>
+      <div class="ctrl-group"><div class="ctrl-label">ความโค้งบน <b id="vTC">22</b></div><input type="range" id="sTC" min="5" max="45" value="22" oninput="clearHeartPreset();render()"></div>
+      <div class="ctrl-group"><div class="ctrl-label">ความลึกกลาง <b id="vD">8</b></div><input type="range" id="sD" min="0" max="25" value="8" oninput="clearHeartPreset();render()"></div>
+      <div class="ctrl-group"><div class="ctrl-label">ความแหลมปลาย <b id="vT">0</b></div><input type="range" id="sT" min="-20" max="20" value="0" oninput="clearHeartPreset();render()"></div>
+    </div>
+
+    <!-- CIRCLE -->
+    <div class="shape-section" id="sec-circle">
+      <div class="presets" id="circle-presets">
+        <button class="preset-btn active" onclick="applyCirclePreset('circle',this)">วงกลม</button>
+        <button class="preset-btn" onclick="applyCirclePreset('wide',this)">วงรีนอน</button>
+        <button class="preset-btn" onclick="applyCirclePreset('tall',this)">วงรีตั้ง</button>
+      </div>
+      <div class="ctrl-group"><div class="ctrl-label">ความกว้าง (X) <b id="vRX">80</b></div><input type="range" id="sRX" min="20" max="130" value="80" oninput="clearCirclePreset();render()"></div>
+      <div class="ctrl-group"><div class="ctrl-label">ความสูง (Y) <b id="vRY">80</b></div><input type="range" id="sRY" min="20" max="130" value="80" oninput="clearCirclePreset();render()"></div>
+    </div>
+
+    <!-- RECT -->
+    <div class="shape-section" id="sec-rect">
+      <div class="ctrl-group"><div class="ctrl-label">ความกว้าง <b id="vRW">120</b></div><input type="range" id="sRW" min="40" max="220" value="120" oninput="render()"></div>
+      <div class="ctrl-group"><div class="ctrl-label">ความสูง <b id="vRH">120</b></div><input type="range" id="sRH" min="40" max="220" value="120" oninput="render()"></div>
+      <div class="ctrl-group"><div class="ctrl-label">มุมโค้ง <b id="vRR">8</b></div><input type="range" id="sRR" min="0" max="60" value="8" oninput="render()"></div>
+    </div>
+
+    <div class="panel-title">④ ปรับรูปภาพ</div>
+    <div class="ctrl-group"><div class="ctrl-label">Zoom <b id="vZoom">100</b>%</div><input type="range" id="sZoom" min="10" max="300" value="100" oninput="render()"></div>
+    <div class="ctrl-group"><div class="ctrl-label">เลื่อนซ้าย-ขวา <b id="vPX">0</b></div><input type="range" id="sPX" min="-200" max="200" value="0" oninput="render()"></div>
+    <div class="ctrl-group"><div class="ctrl-label">เลื่อนบน-ล่าง <b id="vPY">0</b></div><input type="range" id="sPY" min="-200" max="200" value="0" oninput="render()"></div>
+    <label class="toggle-row"><input type="checkbox" id="showCutLine" checked onchange="render()"> แสดงเส้นตัด</label>
+  </div>
+
+  <div class="preview-panel">
+    <div class="canvas-wrap">
+      <canvas id="cvs" width="280" height="280"></canvas>
+      <div class="output-label">Preview</div>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-primary" onclick="downloadPNG()">⬇️ Download PNG</button>
+      <button class="btn btn-secondary" onclick="resetPhoto()">↺ รีเซ็ต</button>
+    </div>
+    <button class="btn btn-green" style="width:100%;max-width:260px" onclick="addToBoard()">➕ เพิ่มเข้า Print Board</button>
+    <div class="hint" id="hintText">อัพโหลดรูป แล้วปรับทรงให้พอดี locket<br>กด "เพิ่มเข้า Print Board" เพื่อจัดหน้าปริ้น 🎀</div>
+  </div>
+
+</div>
+
+<!-- ===== PRINT BOARD ===== -->
+<div id="boardSection">
+
+  <div class="board-toolbar">
+    <label>ขนาดกระดาษ:
+      <select id="paperSize" onchange="resizeBoard()">
+        <option value="A6">A6 (105×148mm)</option>
+        <option value="A5">A5 (148×210mm)</option>
+        <option value="A4" selected>A4 (210×297mm)</option>
+      </select>
+    </label>
+    <label>แนว:
+      <select id="paperOrient" onchange="resizeBoard()">
+        <option value="portrait" selected>แนวตั้ง</option>
+        <option value="landscape">แนวนอน</option>
+      </select>
+    </label>
+    <div style="margin-left:auto; display:flex; gap:8px; flex-wrap:wrap;">
+      <button class="btn btn-secondary" style="padding:7px 14px;font-size:12px" onclick="saveBoard()">💾 บันทึก Layout</button>
+      <button class="btn btn-secondary" style="padding:7px 14px;font-size:12px" onclick="loadBoard()">📂 โหลด Layout</button>
+      <button class="btn btn-secondary" style="padding:7px 14px;font-size:12px" onclick="clearBoard()">🗑️ ล้างบอร์ด</button>
+      <button class="btn btn-primary" style="padding:7px 14px;font-size:12px" onclick="downloadBoard()">⬇️ Download บอร์ด</button>
+    </div>
+    <div id="saveMsg" style="width:100%;font-size:11px;color:#4caf7d;display:none;margin-top:4px;">✅ บันทึกแล้วค่ะ!</div>
+  </div>
+
+  <div class="board-outer">
+    <div id="printBoard">
+      <div class="board-empty" id="boardEmpty">
+        <div style="font-size:32px">🖼️</div>
+        <div>กลับไปแต่งรูป แล้วกด<br>"เพิ่มเข้า Print Board"</div>
+      </div>
+    </div>
+    <div style="font-size:11px;color:#bbb;text-align:center">
+      ลากรูปเพื่อจัดตำแหน่ง • ลากมุมขวาล่างเพื่อปรับขนาด • คลิกรูปเพื่อเลือก/ลบ
+    </div>
+  </div>
+
+</div>
+
+<script>
+const sl = id => document.getElementById(id);
+const CW = 280, CH = 280, cx = CW/2, cy = CH/2;
+let img = null, currentShape = 'heart';
+
+// ===== MODE SWITCH =====
+function switchMode(mode, btn) {
+  document.querySelectorAll('.mode-tab').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  sl('makerSection').style.display = mode === 'maker' ? '' : 'none';
+  sl('boardSection').classList.toggle('visible', mode === 'board');
+}
+
+// ===== SHAPE =====
+function setShape(shape, btn) {
+  currentShape = shape;
+  document.querySelectorAll('.shape-tab').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  document.querySelectorAll('.shape-section').forEach(s => s.classList.remove('visible'));
+  sl('sec-' + shape).classList.add('visible');
+  render();
+}
+
+// ===== UPLOAD =====
+const zone = sl('uploadZone');
+zone.addEventListener('click', () => sl('fileInput').click());
+zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('dragover'); });
+zone.addEventListener('dragleave', () => zone.classList.remove('dragover'));
+zone.addEventListener('drop', e => { e.preventDefault(); zone.classList.remove('dragover'); loadFile(e.dataTransfer.files[0]); });
+sl('fileInput').addEventListener('change', e => loadFile(e.target.files[0]));
+
+function loadFile(file) {
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    const i = new Image();
+    i.onload = () => {
+      img = i;
+      sl('hintText').style.display = 'none';
+      const scale = Math.max(30, Math.round(Math.min(CW,CH)/Math.max(i.width,i.height)*100));
+      sl('sZoom').value = Math.min(300, scale);
+      sl('sPX').value = 0; sl('sPY').value = 0;
+      render();
+      zone.innerHTML = `<div class="icon">✅</div><div style="font-size:12px;color:#b84d72">โหลดรูปแล้ว!</div>`;
+    };
+    i.src = ev.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+// ===== SHAPES =====
+function heartPath2D(ctx, W, H, tc, dip, tip) {
+  const dipY = -H+dip, tipY = H+tip;
+  ctx.beginPath();
+  ctx.moveTo(0, dipY);
+  ctx.bezierCurveTo(W*0.18,-H-tc*0.6,W,-H-tc*0.2,W,-H*0.3);
+  ctx.bezierCurveTo(W,H*0.2,W*0.5,H*0.6,0,tipY);
+  ctx.bezierCurveTo(-W*0.5,H*0.6,-W,H*0.2,-W,-H*0.3);
+  ctx.bezierCurveTo(-W,-H-tc*0.2,-W*0.18,-H-tc*0.6,0,dipY);
+  ctx.closePath();
+}
+function circlePath2D(ctx, rx, ry) {
+  ctx.beginPath(); ctx.ellipse(0,0,rx,ry,0,0,Math.PI*2); ctx.closePath();
+}
+function rectPath2D(ctx, w, h, r) {
+  const x=-w/2,y=-h/2;
+  ctx.beginPath();
+  ctx.moveTo(x+r,y); ctx.lineTo(x+w-r,y); ctx.quadraticCurveTo(x+w,y,x+w,y+r);
+  ctx.lineTo(x+w,y+h-r); ctx.quadraticCurveTo(x+w,y+h,x+w-r,y+h);
+  ctx.lineTo(x+r,y+h); ctx.quadraticCurveTo(x,y+h,x,y+h-r);
+  ctx.lineTo(x,y+r); ctx.quadraticCurveTo(x,y,x+r,y);
+  ctx.closePath();
+}
+function drawShape(ctx, shape, bleed=0) {
+  if (shape==='heart') {
+    heartPath2D(ctx,+sl('sW').value+bleed,+sl('sH').value+bleed,+sl('sTC').value,+sl('sD').value,+sl('sT').value);
+  } else if (shape==='circle') {
+    circlePath2D(ctx,+sl('sRX').value+bleed,+sl('sRY').value+bleed);
+  } else {
+    rectPath2D(ctx,+sl('sRW').value+bleed*2,+sl('sRH').value+bleed*2,+sl('sRR').value);
+  }
+}
+
+// ===== RENDER PREVIEW =====
+function render() {
+  updateLabels();
+  const ctx = sl('cvs').getContext('2d');
+  ctx.clearRect(0,0,CW,CH);
+  const zoom=+sl('sZoom').value/100, px=+sl('sPX').value, py=+sl('sPY').value;
+
+  ctx.save(); ctx.translate(cx,cy); drawShape(ctx,currentShape,0); ctx.clip();
+  if (img) {
+    ctx.drawImage(img,-img.width*zoom/2+px,-img.height*zoom/2+py,img.width*zoom,img.height*zoom);
+  } else {
+    ctx.fillStyle='#ffe4ec'; ctx.fillRect(-CW,-CH,CW*2,CH*2);
+    ctx.fillStyle='#e8a0b4'; ctx.font='13px Arial'; ctx.textAlign='center'; ctx.fillText('วางรูปที่นี่',0,6);
+  }
+  ctx.restore();
+  ctx.save(); ctx.translate(cx,cy); drawShape(ctx,currentShape,0);
+  ctx.strokeStyle='#d4789a'; ctx.lineWidth=2; ctx.stroke(); ctx.restore();
+  if (sl('showCutLine').checked) {
+    ctx.save(); ctx.translate(cx,cy); drawShape(ctx,currentShape,6);
+    ctx.strokeStyle='#e03060'; ctx.lineWidth=1.2; ctx.setLineDash([5,3]); ctx.stroke(); ctx.setLineDash([]); ctx.restore();
+  }
+}
+
+function updateLabels() {
+  const set=(id,val)=>{if(sl(id))sl(id).textContent=val;};
+  set('vW',sl('sW').value); set('vH',sl('sH').value);
+  set('vTC',sl('sTC').value); set('vD',sl('sD').value); set('vT',sl('sT').value);
+  set('vRX',sl('sRX').value); set('vRY',sl('sRY').value);
+  set('vRW',sl('sRW').value); set('vRH',sl('sRH').value); set('vRR',sl('sRR').value);
+  set('vZoom',sl('sZoom').value); set('vPX',sl('sPX').value); set('vPY',sl('sPY').value);
+}
+
+// ===== PRESETS =====
+const heartPresets = {
+  classic:{W:55,H:65,tc:22,dip:8,tip:0}, chubby:{W:70,H:60,tc:28,dip:5,tip:-8},
+  slim:{W:42,H:75,tc:16,dip:10,tip:5}, sharp:{W:55,H:72,tc:20,dip:12,tip:15},
+  round:{W:65,H:55,tc:30,dip:2,tip:-15}, wide:{W:85,H:58,tc:32,dip:6,tip:-5},
+};
+function applyHeartPreset(name,btn) {
+  const p=heartPresets[name];
+  sl('sW').value=p.W; sl('sH').value=p.H; sl('sTC').value=p.tc; sl('sD').value=p.dip; sl('sT').value=p.tip;
+  document.querySelectorAll('#heart-presets .preset-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active'); render();
+}
+function clearHeartPreset() { document.querySelectorAll('#heart-presets .preset-btn').forEach(b=>b.classList.remove('active')); }
+
+const circlePresets = { circle:{rx:80,ry:80}, wide:{rx:110,ry:65}, tall:{rx:60,ry:100} };
+function applyCirclePreset(name,btn) {
+  const p=circlePresets[name]; sl('sRX').value=p.rx; sl('sRY').value=p.ry;
+  document.querySelectorAll('#circle-presets .preset-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active'); render();
+}
+function clearCirclePreset() { document.querySelectorAll('#circle-presets .preset-btn').forEach(b=>b.classList.remove('active')); }
+
+// ===== DOWNLOAD SINGLE =====
+function renderToCanvas(scale=4) {
+  const off = document.createElement('canvas');
+  off.width=CW*scale; off.height=CH*scale;
+  const ctx=off.getContext('2d'); ctx.scale(scale,scale);
+  const zoom=+sl('sZoom').value/100, px=+sl('sPX').value, py=+sl('sPY').value;
+
+  ctx.save(); ctx.translate(cx,cy); drawShape(ctx,currentShape,0); ctx.clip();
+  if (img) ctx.drawImage(img,-img.width*zoom/2+px,-img.height*zoom/2+py,img.width*zoom,img.height*zoom);
+  else { ctx.fillStyle='#ffe4ec'; ctx.fillRect(-CW,-CH,CW*2,CH*2); }
+  ctx.restore();
+  ctx.save(); ctx.translate(cx,cy); drawShape(ctx,currentShape,0);
+  ctx.strokeStyle='#d4789a'; ctx.lineWidth=1.5; ctx.stroke(); ctx.restore();
+  if (sl('showCutLine').checked) {
+    ctx.save(); ctx.translate(cx,cy); drawShape(ctx,currentShape,6);
+    ctx.strokeStyle='#e03060'; ctx.lineWidth=1; ctx.setLineDash([5,3]); ctx.stroke(); ctx.setLineDash([]); ctx.restore();
+  }
+  return off;
+}
+
+function downloadPNG() {
+  const off = renderToCanvas(4);
+  const a=document.createElement('a'); a.href=off.toDataURL('image/png');
+  a.download=`locket-${currentShape}.png`; a.click();
+}
+function resetPhoto() { sl('sZoom').value=100; sl('sPX').value=0; sl('sPY').value=0; render(); }
+
+// ===== PRINT BOARD =====
+const PAPER = {
+  A6:{w:105,h:148}, A5:{w:148,h:210}, A4:{w:210,h:297}
+};
+const BOARD_DISPLAY_H = 520; // px display height
+let boardScale = 1; // mm to px
+let selectedItem = null;
+
+function resizeBoard() {
+  const size = sl('paperSize').value;
+  const orient = sl('paperOrient').value;
+  let {w,h} = PAPER[size];
+  if (orient==='landscape') { [w,h]=[h,w]; }
+  boardScale = BOARD_DISPLAY_H / h;
+  const boardW = Math.round(w * boardScale);
+  const boardH = Math.round(h * boardScale);
+  const board = sl('printBoard');
+  board.style.width = boardW+'px';
+  board.style.height = boardH+'px';
+}
+
+function addToBoard() {
+  const off = renderToCanvas(2);
+  const dataUrl = off.toDataURL('image/png');
+
+  // Switch to board tab FIRST so board has real dimensions
+  document.querySelectorAll('.mode-tab')[1].click();
+  sl('boardEmpty').style.display = 'none';
+
+  setTimeout(() => {
+    const board = sl('printBoard');
+    const bw = board.offsetWidth || 380;
+    const bh = board.offsetHeight || 520;
+
+    // default size: ~30% of board width, min 80px
+    const iw = Math.max(80, Math.round(bw * 0.30));
+    const ih = iw;
+
+    const item = document.createElement('div');
+    item.className = 'board-item';
+    item.style.left = Math.round(bw/2 - iw/2) + 'px';
+    item.style.top  = Math.round(bh/2 - ih/2) + 'px';
+    item.style.width  = iw + 'px';
+    item.style.height = ih + 'px';
+
+    const imgEl = document.createElement('img');
+    imgEl.src = dataUrl;
+    item.appendChild(imgEl);
+
+    const del = document.createElement('button');
+    del.className='del-btn'; del.textContent='×';
+    del.addEventListener('click', e => { e.stopPropagation(); item.remove(); checkEmpty(); });
+    item.appendChild(del);
+
+    const handle = document.createElement('div');
+    handle.className='resize-handle';
+    item.appendChild(handle);
+
+    const sizeLabel = document.createElement('div');
+    sizeLabel.className='size-label';
+    item.appendChild(sizeLabel);
+
+    board.appendChild(item);
+    makeDraggable(item);
+    makeResizable(item, handle, sizeLabel);
+    selectItem(item);
+    updateSizeLabel(item, sizeLabel);
+  }, 50);
+}
+
+function selectItem(item) {
+  if (selectedItem) selectedItem.classList.remove('selected');
+  selectedItem = item;
+  if (item) {
+    item.classList.add('selected');
+    const lbl = item.querySelector('.size-label');
+    if (lbl) updateSizeLabel(item, lbl);
+  }
+}
+
+sl('printBoard').addEventListener('click', e => {
+  if (e.target === sl('printBoard') || e.target.classList.contains('board-empty')) selectItem(null);
+});
+
+function checkEmpty() {
+  const board = sl('printBoard');
+  const items = board.querySelectorAll('.board-item');
+  sl('boardEmpty').style.display = items.length === 0 ? '' : 'none';
+}
+
+function makeDraggable(el) {
+  let startX, startY, startL, startT;
+  el.addEventListener('mousedown', e => {
+    if (e.target.classList.contains('resize-handle') || e.target.classList.contains('del-btn')) return;
+    e.preventDefault();
+    selectItem(el);
+    startX=e.clientX; startY=e.clientY;
+    startL=parseInt(el.style.left)||0; startT=parseInt(el.style.top)||0;
+    const board = sl('printBoard');
+    const bw=board.offsetWidth, bh=board.offsetHeight;
+
+    function onMove(e) {
+      const dx=e.clientX-startX, dy=e.clientY-startY;
+      const nw=parseInt(el.style.width)||80, nh=parseInt(el.style.height)||80;
+      el.style.left = Math.max(0,Math.min(bw-nw, startL+dx))+'px';
+      el.style.top  = Math.max(0,Math.min(bh-nh, startT+dy))+'px';
+    }
+    function onUp() { document.removeEventListener('mousemove',onMove); document.removeEventListener('mouseup',onUp); }
+    document.addEventListener('mousemove',onMove);
+    document.addEventListener('mouseup',onUp);
+  });
+  // touch
+  el.addEventListener('touchstart', e => {
+    if (e.target.classList.contains('resize-handle') || e.target.classList.contains('del-btn')) return;
+    e.preventDefault();
+    selectItem(el);
+    const t=e.touches[0];
+    startX=t.clientX; startY=t.clientY;
+    startL=parseInt(el.style.left)||0; startT=parseInt(el.style.top)||0;
+    const board=sl('printBoard'); const bw=board.offsetWidth, bh=board.offsetHeight;
+    function onMove(e) {
+      const t=e.touches[0];
+      const dx=t.clientX-startX, dy=t.clientY-startY;
+      const nw=parseInt(el.style.width)||80, nh=parseInt(el.style.height)||80;
+      el.style.left=Math.max(0,Math.min(bw-nw,startL+dx))+'px';
+      el.style.top=Math.max(0,Math.min(bh-nh,startT+dy))+'px';
+    }
+    function onUp() { document.removeEventListener('touchmove',onMove); document.removeEventListener('touchend',onUp); }
+    document.addEventListener('touchmove',onMove,{passive:false});
+    document.addEventListener('touchend',onUp);
+  },{passive:false});
+}
+
+function pxToMm(px) {
+  return Math.round(px / boardScale);
+}
+
+function updateSizeLabel(el, label) {
+  if (!label) return;
+  const wmm = pxToMm(el.offsetWidth);
+  const hmm = pxToMm(el.offsetHeight);
+  label.textContent = wmm + ' × ' + hmm + ' mm';
+}
+
+function makeResizable(el, handle, sizeLabel) {
+  handle.addEventListener('mousedown', e => {
+    e.preventDefault(); e.stopPropagation();
+    const startX=e.clientX, startY=e.clientY;
+    const startW=el.offsetWidth, startH=el.offsetHeight;
+    function onMove(e) {
+      const nw=Math.max(40, startW+(e.clientX-startX));
+      const nh=Math.max(40, startH+(e.clientY-startY));
+      el.style.width=nw+'px'; el.style.height=nh+'px';
+      updateSizeLabel(el, sizeLabel);
+    }
+    function onUp() { document.removeEventListener('mousemove',onMove); document.removeEventListener('mouseup',onUp); }
+    document.addEventListener('mousemove',onMove); document.addEventListener('mouseup',onUp);
+  });
+}
+
+function clearBoard() {
+  const board = sl('printBoard');
+  board.querySelectorAll('.board-item').forEach(i=>i.remove());
+  selectedItem = null;
+  sl('boardEmpty').style.display='';
+}
+
+function downloadBoard() {
+  const board = sl('printBoard');
+  const bw=board.offsetWidth, bh=board.offsetHeight;
+  const scale=3;
+  const off=document.createElement('canvas');
+  off.width=bw*scale; off.height=bh*scale;
+  const ctx=off.getContext('2d');
+  ctx.fillStyle='white'; ctx.fillRect(0,0,off.width,off.height);
+
+  const items = board.querySelectorAll('.board-item');
+  const promises = [];
+  items.forEach(item => {
+    const imgEl = item.querySelector('img');
+    const x=parseInt(item.style.left)||0;
+    const y=parseInt(item.style.top)||0;
+    const w=item.offsetWidth, h=item.offsetHeight;
+    const p = new Promise(resolve => {
+      const i = new Image(); i.onload=()=>{ ctx.drawImage(i,x*scale,y*scale,w*scale,h*scale); resolve(); }; i.src=imgEl.src;
+    });
+    promises.push(p);
+  });
+  Promise.all(promises).then(()=>{
+    const a=document.createElement('a'); a.href=off.toDataURL('image/png'); a.download='locket-print-board.png'; a.click();
+  });
+}
+
+// ===== SAVE / LOAD BOARD LAYOUT (file-based) =====
+function saveBoard() {
+  const board = sl('printBoard');
+  const items = board.querySelectorAll('.board-item');
+  const bw = board.offsetWidth || 1;
+  const bh = board.offsetHeight || 1;
+  const layout = {
+    paperSize: sl('paperSize').value,
+    paperOrient: sl('paperOrient').value,
+    items: []
+  };
+  items.forEach(item => {
+    const imgEl = item.querySelector('img');
+    layout.items.push({
+      src: imgEl ? imgEl.src : '',
+      left:   parseFloat(item.style.left)   / bw,
+      top:    parseFloat(item.style.top)    / bh,
+      width:  parseFloat(item.style.width)  / bw,
+      height: parseFloat(item.style.height) / bh,
+    });
+  });
+  const blob = new Blob([JSON.stringify(layout)], {type: 'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'locket-board-layout.json';
+  a.click();
+  showMsg('บันทึกแล้ว! ได้ไฟล์ locket-board-layout.json');
+}
+
+const loadInput = document.createElement('input');
+loadInput.type = 'file';
+loadInput.accept = '.json';
+loadInput.addEventListener('change', function(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(ev) {
+    try {
+      applyLayout(JSON.parse(ev.target.result));
+    } catch(err) {
+      alert('ไฟล์ไม่ถูกต้องค่ะ');
+    }
+    loadInput.value = '';
+  };
+  reader.readAsText(file);
+});
+
+function loadBoard() { loadInput.click(); }
+
+function showMsg(text) {
+  const msg = sl('saveMsg');
+  msg.textContent = text;
+  msg.style.display = 'block';
+  setTimeout(function() { msg.style.display = 'none'; }, 3000);
+}
+
+function applyLayout(layout) {
+  sl('paperSize').value = layout.paperSize || 'A4';
+  sl('paperOrient').value = layout.paperOrient || 'portrait';
+  resizeBoard();
+  const board = sl('printBoard');
+  board.querySelectorAll('.board-item').forEach(function(i) { i.remove(); });
+  sl('boardEmpty').style.display = 'none';
+  setTimeout(function() {
+    const bw = board.offsetWidth || 380;
+    const bh = board.offsetHeight || 520;
+    layout.items.forEach(function(data) {
+      if (!data.src) return;
+      const iw = Math.max(40, Math.round(data.width  * bw));
+      const ih = Math.max(40, Math.round(data.height * bh));
+      const il = Math.round(data.left * bw);
+      const it = Math.round(data.top  * bh);
+      const item = document.createElement('div');
+      item.className = 'board-item';
+      item.style.left = il+'px'; item.style.top = it+'px';
+      item.style.width = iw+'px'; item.style.height = ih+'px';
+      const imgEl = document.createElement('img');
+      imgEl.src = data.src;
+      item.appendChild(imgEl);
+      const del = document.createElement('button');
+      del.className = 'del-btn'; del.textContent = 'x';
+      del.addEventListener('click', function(e) { e.stopPropagation(); item.remove(); checkEmpty(); });
+      item.appendChild(del);
+      const handle = document.createElement('div');
+      handle.className = 'resize-handle';
+      item.appendChild(handle);
+      const sizeLabel = document.createElement('div');
+      sizeLabel.className = 'size-label';
+      item.appendChild(sizeLabel);
+      board.appendChild(item);
+      makeDraggable(item);
+      makeResizable(item, handle, sizeLabel);
+    });
+    checkEmpty();
+    showMsg('โหลด Layout แล้วค่ะ!');
+  }, 60);
+}
+// init
+resizeBoard();
+render();
+</script>
+</body>
+</html>
